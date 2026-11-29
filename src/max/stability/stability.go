@@ -1,25 +1,10 @@
 package stability
 
-import "sort"
+import (
+	"sort"
 
-type dsu struct {
-	parent []int
-}
-
-func (self *dsu) find(x int) int {
-	if self.parent[x] == x {
-		return x
-	}
-	self.parent[x] = self.find(self.parent[x])
-	return self.parent[x]
-}
-
-func (self *dsu) join(x, y int) {
-	px, py := self.find(x), self.find(y)
-	if px != py {
-		self.parent[px] = py
-	}
-}
+	. "github.com/boilerplate/src/union/find"
+)
 
 func maxStability(n int, edges [][]int, k int) int {
 	if len(edges) < n-1 {
@@ -41,17 +26,17 @@ func maxStability(n int, edges [][]int, k int) int {
 	for i := 0; i < n; i++ {
 		parent[i] = i
 	}
-	unionInit := dsu{
+	unionInit := NewDsu(
 		parent,
-	}
+	)
 	var out int = 2 * 1e5
 	selectedInit := len(currentEdges)
 	if selectedInit > 0 {
 		for _, edge := range currentEdges {
-			if unionInit.find(edge[0]) == unionInit.find(edge[1]) {
+			if unionInit.Find(edge[0]) == unionInit.Find(edge[1]) {
 				return -1
 			}
-			unionInit.join(edge[0], edge[1])
+			unionInit.Join(edge[0], edge[1])
 		}
 		out = currentEdges[len(currentEdges)-1][2]
 	}
@@ -72,20 +57,16 @@ func maxStability(n int, edges [][]int, k int) int {
 	out = -1
 	for l <= r {
 		mid := l + ((r - l) >> 1)
-		parent := make([]int, n)
-		copy(parent, unionInit.parent)
-		union := dsu{
-			parent,
-		}
+		union := unionInit.Copy()
 		count := selectedInit
 		remain := k
 		// 利用不成环 = 都在同一个集合里 且 边为n - 1的性质
 		for _, edge := range currentEdges {
 			u, v, s := edge[0], edge[1], edge[2]
-			if union.find(u) == union.find(v) {
+			if union.Find(u) == union.Find(v) {
 				continue
 			}
-			union.join(u, v)
+			union.Join(u, v)
 			if s >= mid {
 				count++
 			} else if remain > 0 && s*2 >= mid {
